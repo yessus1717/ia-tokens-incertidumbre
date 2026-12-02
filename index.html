@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IA, tokens y entropía</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--sbg:#fff;--sink:#14213d;--sline:#d5dde9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--sbg:#0f1524;--sink:#eaf0fa;--sline:#2a3350}}
+:root[data-theme="dark"]{color-scheme:dark;--sbg:#0f1524;--sink:#eaf0fa;--sline:#2a3350}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--sbg);color:var(--sink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--sbg);z-index:20}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:21;background:var(--sbg);border-bottom:1px solid var(--sline)}
+.in{max-width:900px;margin:0 auto;padding:10px 16px;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}
+.brand{font:800 19px "Bricolage Grotesque",system-ui,sans-serif;color:var(--sink);text-decoration:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a{display:flex;align-items:center;padding:7px 12px;border:2px solid transparent;border-radius:10px;color:var(--sink);text-decoration:none;font-weight:600;font-size:15px}
+.tabs a i{width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px}
+.tabs a[aria-current="page"]{border-color:var(--c)}
+.tabs a:focus-visible,.pn a:focus-visible,.brand:focus-visible{outline:3px solid var(--c,#4b4ae8);outline-offset:2px}
+.pg[hidden]{display:none!important}
+.pn{max-width:900px;margin:0 auto;padding:18px 16px 28px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pn a{border:1.5px solid var(--sline);border-radius:12px;padding:10px 14px;color:var(--sink);text-decoration:none;font-weight:600}
+</style></head><body>
+<header class="top"><div class="in"><a class="brand" href="#lectura">IA, tokens y entropía</a><nav class="tabs"><a href="#lectura" data-k="lectura" style="--c:#4b4ae8"><i></i>1 · Cómo lee un modelo de lenguaje</a><a href="#entropia" data-k="entropia" style="--c:#e4572e"><i></i>2 · Entropía, jugando</a><a href="#incertidumbre" data-k="incertidumbre" style="--c:#0f8b8d"><i></i>3 · Incertidumbre en la IA</a></nav></div></header>
+<div id="lectura" class="pg" hidden></div>
+<template id="t-lectura"><style>:host{box-sizing:border-box}
+:host{--bg:#eef0fa;--surf:#fff;--ink:#1b1d3a;--mut:#5d6085;--line:#d5d8ee;--acc:#4b4ae8;--accink:#fff;--s:78%;--l:84%;--tink:#1b1d3a;
+}
+@media (prefers-color-scheme:dark){:host(:not([data-theme="light"])){--bg:#13142a;--surf:#1d1f3d;--ink:#e9eaff;--mut:#a0a4d4;--line:#363969;--acc:#8d8cff;--accink:#13142a;--s:50%;--l:30%;--tink:#e9eaff}}
+:host([data-theme="dark"]){--bg:#13142a;--surf:#1d1f3d;--ink:#e9eaff;--mut:#a0a4d4;--line:#363969;--acc:#8d8cff;--accink:#13142a;--s:50%;--l:30%;--tink:#e9eaff}
+*{box-sizing:border-box}.wrap{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;font-variant-numeric:tabular-nums}
+main{max-width:820px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:clamp(28px,6vw,44px);font-weight:800;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0 0 22px;max-width:56ch}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+nav button{flex:1 1 140px;border:1.5px solid var(--line);background:var(--surf);color:var(--ink);padding:10px 12px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;text-align:left;transition:.2s}
+nav button small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+nav button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+nav button[aria-selected="true"] small{color:inherit;opacity:.85}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--surf);border:1.5px solid var(--line);border-radius:18px;padding:20px}
+.card p{margin:0 0 14px;max-width:64ch}
+input[type=text]{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;align-items:center}
+.btn{background:var(--acc);color:var(--accink);border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.toks{display:flex;flex-wrap:wrap;gap:6px;min-height:56px;margin:14px 0}
+.tok{background:hsl(var(--h) var(--s) var(--l));color:var(--tink);border-radius:8px;padding:6px 10px;font-weight:600;font-size:18px;display:flex;flex-direction:column;align-items:center;gap:2px;animation:pop .35s both}
+.tok i{font-style:normal;font-size:12px;font-weight:400;opacity:.85;height:16px}
+@keyframes pop{from{opacity:0;transform:translateY(-14px) scale(.8)}to{opacity:1;transform:none}}
+.note{color:var(--mut);font-size:14px}
+.map{position:relative;height:340px;background:var(--bg);border-radius:14px;border:1.5px solid var(--line);overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map line{stroke:var(--acc);stroke-width:2;stroke-dasharray:5 4}
+.w{position:absolute;transform:translate(-50%,-50%);border:0;border-radius:20px;padding:4px 11px;font:inherit;font-weight:600;cursor:pointer;background:hsl(var(--h) var(--s) var(--l));color:var(--tink);transition:transform .25s,box-shadow .25s,opacity .25s}
+.w.on{transform:translate(-50%,-50%) scale(1.25);box-shadow:0 0 0 3px var(--acc)}
+.w.bg{opacity:.6;font-weight:400}.w.dim{opacity:.3}.w.bg.on{opacity:1;font-weight:600}
+.bars{display:grid;gap:7px;margin:14px 0}
+.bar{display:grid;grid-template-columns:86px 1fr 46px;gap:8px;align-items:center}
+.bar div.t{height:26px;border-radius:7px;background:var(--bg);overflow:hidden}
+.bar div.t b{display:block;height:100%;background:var(--acc);border-radius:7px;width:0;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.sent{font-size:22px;font-weight:600;margin:6px 0 4px}
+.sent span{background:var(--acc);color:var(--accink);border-radius:6px;padding:0 6px;margin-left:4px}
+label{font-size:14px;color:var(--mut)}
+input[type=range]{accent-color:var(--acc);flex:1;min-width:140px}
+.pane{display:none}.pane.show{display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><div class="wrap">
+<main>
+<h1>Cómo lee un modelo de lenguaje</h1>
+<p class="sub">Una máquina no entiende letras: entiende números. Recorre las cuatro etapas del procesamiento de lenguaje natural (PLN) y juega con cada una.</p>
+
+<nav role="tablist" id="nav"></nav>
+
+<section class="card pane show" id="p0">
+<p><b>1. Tokenizar.</b> El texto se corta en piezas llamadas tokens. No siempre son palabras: las palabras raras se parten en trozos más pequeños que el modelo ya conoce.</p>
+<input type="text" id="txt" value="La tokenización procesa el lenguaje natural" aria-label="Texto a tokenizar">
+<div class="row"><button class="btn" id="go">Tokenizar</button><button class="btn ghost" data-ex="El gato come pescado">Ejemplo corto</button><button class="btn ghost" data-ex="Desafortunadamente reprogramamos el modelo">Palabra larga</button></div>
+<div class="toks" id="toks" aria-live="polite"></div>
+<p class="note" id="info">Escribe lo que quieras y pulsa Tokenizar. El símbolo ▁ marca el inicio de una palabra.</p>
+</section>
+
+<section class="card pane" id="p1">
+<p><b>2. Convertir a IDs.</b> Cada token tiene un número fijo en el vocabulario del modelo, como un carné de identidad. Dos textos con los mismos tokens producen los mismos números.</p>
+<div class="toks" id="ids"></div>
+<div class="row"><button class="btn" id="flip">Ver los números</button><button class="btn ghost" id="back">Ver los tokens</button></div>
+<p class="note">Los números de esta demo son inventados, pero el mecanismo es real: los modelos usan vocabularios de decenas de miles de tokens.</p>
+</section>
+
+<section class="card pane" id="p2">
+<p><b>3. Dar significado.</b> Cada ID se convierte en una lista de números (un vector) que sitúa la palabra en un mapa de significados. Palabras parecidas quedan cerca. Pulsa una palabra.</p>
+<div class="map" id="map"><svg id="svg"></svg></div>
+<p class="note" id="mapinfo" style="margin-top:12px">Pulsa una palabra para ver sus vecinas más cercanas.</p>
+</section>
+
+<section class="card pane" id="p3">
+<p><b>4. Predecir.</b> Con todo el contexto, el modelo calcula la probabilidad de cada posible siguiente token y elige uno. Repetir esto una y otra vez genera texto. Aquí el modelo continúa la frase que escribiste en el paso 1.</p>
+<div class="sent" id="sent"></div>
+<p class="note" id="stat"></p>
+<div class="bars" id="bars"></div>
+<div class="row"><label for="temp">Temperatura</label><input type="range" id="temp" min="0.2" max="2.5" step="0.1" value="1"><span id="tv">1.0</span></div>
+<div class="row"><button class="btn" id="pick">Elegir siguiente token</button><button class="btn ghost" id="reset">Empezar de nuevo</button></div>
+<p class="note">Temperatura baja: el modelo elige casi siempre lo más probable. Alta: se arriesga más y es más creativo.</p>
+</section>
+</main>
+
+</div></template>
+<div id="entropia" class="pg" hidden></div>
+<template id="t-entropia"><style>:host{box-sizing:border-box}
+:host{;
+--bg:#eef2f7;--card:#fff;--ink:#14213d;--mute:#5b6b85;--line:#d5dde9;--a:#e4572e;--b:#1b998b;}
+@media (prefers-color-scheme:dark){:host(:not([data-theme="light"])){color-scheme:dark;--bg:#0e1727;--card:#16233a;--ink:#eaf0fa;--mute:#9db0cc;--line:#2a3b58;--a:#ff7a50;--b:#3ccbb8;}}
+:host([data-theme="dark"]){color-scheme:dark;--bg:#0e1727;--card:#16233a;--ink:#eaf0fa;--mute:#9db0cc;--line:#2a3b58;--a:#ff7a50;--b:#3ccbb8;}
+*{box-sizing:border-box}.wrap{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;margin:0 0 8px}
+h1{font-size:clamp(28px,6vw,40px)}h2{font-size:22px}
+p{margin:0 0 12px}.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.formula{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:clamp(26px,7vw,38px);text-align:center;margin:4px 0 2px}
+.formula b{color:var(--a)}
+canvas{width:100%;display:block;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btn{padding:10px 14px;border-radius:10px;border:2px solid var(--a);background:var(--a);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--a);height:32px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500;font-size:13px}
+tfoot td{font-weight:700;border-bottom:0;font-size:18px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.say{padding:10px 12px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);margin-top:10px;min-height:48px;word-break:break-word}
+.pieces{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.pieces button{min-width:52px;padding:8px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 22px "Bricolage Grotesque",system-ui,sans-serif;cursor:pointer}
+.pieces button[aria-pressed="true"]{border-color:var(--a);background:var(--card);color:var(--a)}
+.pieces button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+</style><div class="wrap">
+<main>
+<h1>Entropía de la información: cuánta sorpresa trae un resultado</h1>
+<p class="mute">Entre más difícil es adivinar lo que va a pasar, más información te da verlo. Juega con la moneda.</p>
+
+<div class="card">
+<div class="formula">H(X) = −Σ <b>p(x)</b> log₂ <b>p(x)</b></div>
+<p class="mute" style="text-align:center">X = lo que va a pasar (la moneda), x = cada resultado posible (cara o cruz), p(x) = su probabilidad. H se mide en bits.</p>
+</div>
+
+<div class="card">
+<h2>La moneda trucada</h2>
+<p>Mueve la probabilidad de cara. Si ya sabes qué va a salir, no hay sorpresa. Si es 50/50, la sorpresa es máxima.</p>
+<canvas id="cv" width="640" height="240" aria-label="Gráfica de la entropía de una moneda"></canvas>
+<label for="p" class="mute">Probabilidad de cara: <b id="pv">50</b>%</label>
+<input type="range" id="p" min="0" max="100" value="50">
+<div class="say" id="say"></div>
+</div>
+
+<div class="card">
+<h2>Desarma la fórmula</h2>
+<p class="mute">La fórmula es: <b>H(X) = − Σ p(x) log₂ p(x)</b>. Toca cada pieza y mira qué hace, con los números de tu moneda.</p>
+<div class="pieces" id="pieces"></div>
+<div class="say" id="pexp"></div>
+<div class="say" id="subst"></div>
+<p class="mute" style="margin-top:14px">Así se ve la cuenta, resultado por resultado:</p>
+<table>
+<thead><tr><th>Resultado x</th><th>p(x)</th><th>Sorpresa (bits)</th><th>p × sorpresa</th></tr></thead>
+<tbody>
+<tr><td><span class="dot" style="background:var(--a)"></span>Cara</td><td id="p1">0,50</td><td id="s1">1,00</td><td id="a1">0,50</td></tr>
+<tr><td><span class="dot" style="background:var(--b)"></span>Cruz</td><td id="p2">0,50</td><td id="s2">1,00</td><td id="a2">0,50</td></tr>
+</tbody>
+<tfoot><tr><td colspan="3">H total (bits)</td><td id="H">1,00</td></tr></tfoot>
+</table>
+<p class="mute" style="margin-top:10px">“Sorpresa” de 1 bit = lo que te dice una pregunta de sí o no bien hecha. Por eso 1 bit equivale a una moneda justa.</p>
+</div>
+
+<div class="card">
+<h2>Pruébalo con monedas de verdad</h2>
+<p>Lanza 20 monedas con la probabilidad que elegiste arriba. ¿Qué tan fácil sería predecir la secuencia?</p>
+<div class="row"><button class="btn" id="flip">Lanzar 20 monedas</button></div>
+<div class="say" id="seq" aria-live="polite">Pulsa el botón para lanzar.</div>
+</div>
+</main>
+
+</div></template>
+<div id="incertidumbre" class="pg" hidden></div>
+<template id="t-incertidumbre"><style>:host{box-sizing:border-box}
+:host{--bg:#e9eef2;--ink:#14212b;--mute:#52636f;--line:#c3cfd8;--panel:#f6f9fb;--a:#0f8b8d;--b:#d98e04;--c:#7a4fc2;--hot:#d4452f;
+}
+@media (prefers-color-scheme:dark){:host(:not([data-theme="light"])){color-scheme:dark;--bg:#0f1a22;--ink:#e6eef3;--mute:#9db0bc;--line:#2b3c48;--panel:#16252f;--a:#3cc4c6;--b:#f0b43a;--c:#a98af0;--hot:#ff7a62}}
+:host([data-theme="dark"]){color-scheme:dark;--bg:#0f1a22;--ink:#e6eef3;--mute:#9db0bc;--line:#2b3c48;--panel:#16252f;--a:#3cc4c6;--b:#f0b43a;--c:#a98af0;--hot:#ff7a62}
+*,*::before,*::after{box-sizing:inherit}.wrap{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 20px 56px}
+h1,h2{font-family:"Iowan Old Style",Georgia,"Times New Roman",serif;line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(30px,8vw,44px);letter-spacing:-.01em}
+h2{font-size:24px}
+p{margin:0 0 1em;max-width:60ch}
+.lead{color:var(--mute);font-size:19px}
+section{border-top:1px solid var(--line);padding-top:28px;margin-top:32px}
+.prompt{font-family:"Iowan Old Style",Georgia,serif;font-size:24px;margin:14px 0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.prompt u{text-decoration:none;border-bottom:3px dotted var(--a);padding:0 14px}
+label{display:block;font-weight:600;margin-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--a);height:32px}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--panel);border:1.5px solid var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px;margin:0 8px 8px 0}
+button:hover{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.row{display:grid;grid-template-columns:72px 1fr 56px;align-items:center;gap:8px;margin:8px 0}
+.row .t{height:22px;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.row .f{height:100%;width:0;transition:width .35s ease}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.mh{display:flex;justify-content:space-between;font-weight:600;margin:18px 0 6px}
+.mt{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--a),var(--b),var(--hot));position:relative}
+.mt i{position:absolute;top:-5px;width:6px;height:26px;border-radius:3px;background:var(--ink);transform:translateX(-3px);transition:left .35s ease;box-shadow:0 0 0 2px var(--bg)}
+.scale{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:4px}
+.say{margin-top:14px;padding:12px 14px;border-left:4px solid var(--a);background:var(--panel);border-radius:0 10px 10px 0;transition:border-color .3s}
+.calc{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:10px 0}
+.calc td,.calc th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+.calc td:first-child,.calc th:first-child{text-align:left}
+.calc tfoot td{font-weight:700;border-bottom:0}
+.big{font-family:Georgia,serif;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;margin:6px 0 10px}
+.chip{padding:4px 12px;border-radius:999px;border:2px solid var(--a);font-weight:600;animation:pop .35s cubic-bezier(.3,1.5,.5,1) both}
+.chip.s{border-color:var(--b)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+ol.flow{list-style:none;padding:0;margin:14px 0}
+ol.flow li{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:8px;max-width:none;transition:background .3s,border-color .3s,transform .3s}
+ol.flow li.on{background:var(--panel);border-color:var(--a);transform:translateX(8px)}
+ol.flow b{display:block}
+.small{color:var(--mute);font-size:15px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style><div class="wrap">
+<main>
+<h1>¿Qué tan segura está una IA de lo que va a escribir?</h1>
+<p class="lead">Una IA escribe token por token. Antes de cada uno calcula probabilidades, y de ellas sale la incertidumbre.</p>
+
+<section>
+<h2>¿Qué es la incertidumbre?</h2>
+<p>Aparece cuando hay varias posibilidades y no sabemos con seguridad cuál será el resultado. Una IA tiene varias opciones para el siguiente token, cada una con su probabilidad.</p>
+<div class="prompt">El cielo es de color<u>…</u></div>
+<label for="s1">Probabilidad de “azul”: <span id="v1">90</span>%</label>
+<input id="s1" type="range" min="33" max="96" value="90">
+<div id="b1"></div>
+<div class="say" id="say1" aria-live="polite"></div>
+<button id="play" type="button" style="margin-top:12px">▶ Verlo en acción</button>
+</section>
+
+<section>
+<h2>¿Cómo mide la IA esa incertidumbre?</h2>
+<p>Con la entropía. Toma las probabilidades y las convierte en un número, medido en bits. Si una opción se lleva casi todo, la entropía es baja. Si están repartidas, es alta. Mueve el control: es el mismo ejemplo del cielo.</p>
+<label for="s2">Probabilidad de “azul”: <span id="v2">90</span>%</label>
+<input id="s2" type="range" min="33" max="96" value="90">
+<table class="calc"><thead><tr><th>Opción</th><th>Probabilidad</th><th>Aporta (bits)</th></tr></thead><tbody id="tb"></tbody>
+<tfoot><tr><td colspan="2">Entropía total</td><td id="ht">0.00</td></tr></tfoot></table>
+<p class="small">Cada opción aporta p × log₂(1/p). La entropía es la suma de lo que aportan todas.</p>
+<div class="mh"><span>Incertidumbre</span><span id="m2v"></span></div>
+<div class="mt"><i id="k2"></i></div>
+<div class="scale"><span>0 bits</span><span>máximo: 1.58 bits (3 opciones)</span></div>
+</section>
+
+<section>
+<h2>¿Qué significa 1.75 bits?</h2>
+<p>Para saber si es mucho o poco, hay que compararlo con el máximo. Con cuatro opciones, el máximo es 2 bits: ocurre cuando todas valen 25%. Prueba tres casos.</p>
+<button type="button" data-p="0">Nuestro ejercicio</button><button type="button" data-p="1">Todas iguales</button><button type="button" data-p="2">Una domina</button>
+<div id="b3"></div>
+<div class="big"><span id="h3">1.75</span> bits</div>
+<div class="mh"><span id="h3p"></span><span>máximo: 2 bits</span></div>
+<div class="mt"><i id="k3"></i></div>
+<div class="say" id="say3" aria-live="polite"></div>
+</section>
+
+<section>
+<h2>La entropía no elige la palabra</h2>
+<p>Solo mide la duda. Para elegir el siguiente token, el modelo usa sus probabilidades y una estrategia de generación. Con las probabilidades de arriba, prueba las dos.</p>
+<button id="g" type="button">Elegir la más probable</button><button id="s" type="button">Elegir según los porcentajes</button><button id="c" type="button">Borrar</button>
+<div class="chips" id="chips" aria-live="polite"></div>
+<p class="small">Azul: siempre sale lo mismo. Ámbar: sale lo más probable casi siempre, pero a veces aparecen las otras opciones.</p>
+</section>
+
+<section>
+<h2>¿Por qué es importante?</h2>
+<p>Estas piezas explican qué pasa detrás de cada respuesta de una IA.</p>
+<ol class="flow" id="flow">
+<li><b>Tokenización</b>Divide el texto en piezas.</li>
+<li><b>Redes neuronales</b>Analizan el contexto.</li>
+<li><b>Probabilidades</b>Representan las posibles respuestas.</li>
+<li><b>Entropía</b>Mide la incertidumbre entre ellas.</li>
+</ol>
+<button id="fl" type="button">Recorrer el proceso</button>
+</section>
+</main>
+
+</div></template>
+<footer class="pn" id="pn"></footer>
+<script>
+(function(){
+var I={},T={"lectura": "Cómo lee un modelo de lenguaje", "entropia": "Entropía, jugando", "incertidumbre": "Incertidumbre en la IA"},K=Object.keys(T),H={};
+I.lectura=function(document){
+
+var steps=[["Tokenizar","Cortar el texto"],["IDs","Pasar a números"],["Significado","Vectores"],["Predicción","Siguiente token"]];
+var nav=document.getElementById("nav");
+steps.forEach(function(s,i){var b=document.createElement("button");b.setAttribute("role","tab");b.innerHTML=s[0]+"<small>"+s[1]+"</small>";b.onclick=function(){show(i)};nav.appendChild(b)});
+function show(i){[].forEach.call(nav.children,function(b,j){b.setAttribute("aria-selected",j===i)});
+for(var j=0;j<4;j++)document.getElementById("p"+j).classList.toggle("show",j===i);
+if(i===1)buildIds();if(i===2)buildMap();if(i===3){syncSent();loadPreds()}}
+show(0);
+
+/* 1. Tokenización: coincidencia más larga con un vocabulario pequeño */
+var vocab="el la los las un una de que en y a es con por para se al gato perro casa come pescado token iza ción lenguaje natural proces a amiento modelo des afortunada mente re program amos ar er ir ado ido ando s es ito ita in pre ba aba ía dor".split(" ");
+var tokens=[];
+function hue(str){var h=0;for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;return h}
+function tokenize(t){var out=[];t.toLowerCase().split(/\s+/).filter(Boolean).forEach(function(w){var first=true;while(w.length){var best="";for(var k=w.length;k>0;k--){var c=w.slice(0,k);if(vocab.indexOf(c)>-1){best=c;break}}if(!best)best=w[0];out.push((first?"▁":"")+best);first=false;w=w.slice(best.length)}});return out}
+function tokId(t){return 100+hue(t)%49900}
+var runId=0;
+function runTok(){var my=++runId;var box=document.getElementById("toks");box.innerHTML="";tokens=tokenize(document.getElementById("txt").value);
+tokens.forEach(function(t,i){setTimeout(function(){if(my!==runId)return;var d=document.createElement("div");d.className="tok";d.style.setProperty("--h",hue(t)%360);d.innerHTML=t+"<i></i>";box.appendChild(d)},i*180)});
+var words=document.getElementById("txt").value.trim().split(/\s+/).filter(Boolean).length;
+document.getElementById("info").textContent=tokens.length?words+" palabras → "+tokens.length+" tokens. Fíjate en cómo se parten las palabras largas.":"Escribe algo primero."}
+document.getElementById("go").onclick=runTok;
+document.getElementById("txt").onkeydown=function(e){if(e.key==="Enter")runTok()};
+[].forEach.call(document.querySelectorAll("[data-ex]"),function(b){b.onclick=function(){document.getElementById("txt").value=b.dataset.ex;runTok()}});
+runTok();
+
+/* 2. IDs */
+function buildIds(){tokens=tokenize(document.getElementById("txt").value);var box=document.getElementById("ids");box.innerHTML="";
+tokens.forEach(function(t,i){var d=document.createElement("div");d.className="tok";d.style.setProperty("--h",hue(t)%360);d.style.animationDelay=i*70+"ms";d.dataset.t=t;d.innerHTML="<span>"+t+"</span>";box.appendChild(d)})}
+function flipIds(toNum){[].forEach.call(document.querySelectorAll("#ids .tok"),function(d,i){setTimeout(function(){d.firstChild.textContent=toNum?tokId(d.dataset.t):d.dataset.t},i*90)})}
+document.getElementById("flip").onclick=function(){flipIds(true)};
+document.getElementById("back").onclick=function(){flipIds(false)};
+
+/* 3. Mapa de significados (coordenadas ilustrativas en %) */
+var pts={rey:[72,18,260],reina:[84,30,260],príncipe:[66,34,260],gato:[18,22,30],perro:[30,36,30],león:[12,42,30],pan:[22,74,130],queso:[36,86,130],pizza:[50,72,130],coche:[78,70,200],tren:[88,82,200],avión:[68,86,200]};
+var built=false;
+var inS={};
+function makePts(){pts={};for(var k in lex)pts[k]=lex[k];inS={};var ws=document.getElementById("txt").value.toLowerCase().replace(/[.,;:!?¿¡]/g,"").split(/\s+/).filter(function(w){return w&&w!=="__proto__"}).slice(0,14);ws.forEach(function(w){inS[w]=1;if(!Object.prototype.hasOwnProperty.call(pts,w)){var h=hue(w),x=50,y=50;for(var i=0;i<80;i++){x=12+(h+i*37)%76;y=12+((h>>>5)+i*53)%76;var ok=true;for(var k in pts){if(Math.abs(pts[k][0]-x)<18&&Math.abs(pts[k][1]-y)<11){ok=false;break}}if(ok)break}pts[w]=[x,y,h%360]}})}
+function renderMap(){var m=document.getElementById("map");[].slice.call(m.querySelectorAll(".w")).forEach(function(n){n.remove()});document.getElementById("svg").innerHTML="";makePts();if(mcache[mkey()]){pts=mcache[mkey()].pts;inS=mcache[mkey()].inS}document.getElementById("mapinfo").textContent="Las palabras de tu frase están resaltadas. Las que esta demo no conoce tienen una posición aproximada. Pulsa una para ver sus vecinas.";
+Object.keys(pts).forEach(function(k,i){var b=document.createElement("button");b.className="w";b.textContent=k;b.style.left=pts[k][0]+"%";b.style.top=pts[k][1]+"%";b.style.setProperty("--h",pts[k][2]);b.dataset.k=k;if(!inS[k])b.classList.add("bg");b.onclick=function(){pick(k)};m.appendChild(b)})}
+function pick(k){var svg=document.getElementById("svg"),m=document.getElementById("map"),W=m.clientWidth,H=m.clientHeight;svg.innerHTML="";
+var near=Object.keys(pts).filter(function(o){return o!==k}).map(function(o){return[o,Math.hypot((pts[o][0]-pts[k][0])*W/100,(pts[o][1]-pts[k][1])*H/100)]}).sort(function(a,b){return a[1]-b[1]}).slice(0,3);
+var names=near.map(function(n){return n[0]});
+[].forEach.call(m.querySelectorAll(".w"),function(b){var n=b.dataset.k;b.classList.toggle("on",n===k);b.classList.toggle("dim",n!==k&&names.indexOf(n)<0)});
+near.forEach(function(n){var l=document.createElementNS("http://www.w3.org/2000/svg","line");l.setAttribute("x1",pts[k][0]+"%");l.setAttribute("y1",pts[k][1]+"%");l.setAttribute("x2",pts[n[0]][0]+"%");l.setAttribute("y2",pts[n[0]][1]+"%");svg.appendChild(l)});
+document.getElementById("mapinfo").textContent="Vecinas de “"+k+"”: "+names.join(", ")+". Están cerca porque se usan en contextos parecidos."}
+
+function mkey(){return document.getElementById('txt').value.trim().toLowerCase()}
+function spread(P){var ks=Object.keys(P);for(var n=0;n<40;n++){for(var i=0;i<ks.length;i++)for(var j=i+1;j<ks.length;j++){var a=P[ks[i]],b=P[ks[j]];if(Math.abs(a[0]-b[0])<17&&Math.abs(a[1]-b[1])<10){var sx=a[0]<b[0]?-1:1,sy=a[1]<b[1]?-1:1;a[0]=Math.min(90,Math.max(10,a[0]+sx*1.5));b[0]=Math.min(90,Math.max(10,b[0]-sx*1.5));a[1]=Math.min(88,Math.max(12,a[1]+sy*1.2));b[1]=Math.min(88,Math.max(12,b[1]-sy*1.2))}}}}
+function buildMap(){var key=mkey(),mi=document.getElementById('mapinfo');
+if(!key||!AI||mcache[key]){renderMap();mi.textContent=mcache[key]?'Mapa generado por Claude a partir de tu frase. Las palabras de tu frase están resaltadas. Pulsa una para ver sus vecinas.':'Sin conexión con Claude: uso un mapa de ejemplo. Pulsa una palabra para ver sus vecinas.';return}
+mi.textContent='Claude está colocando las palabras de tu frase en el mapa…';
+AI.json('Texto del usuario: "'+key+'". Para una demo de embeddings, devuelve SOLO JSON con esta forma: {"words":[{"w":"palabra","x":0-100,"y":0-100,"g":0-5,"s":true}]}. Incluye las palabras con significado de la frase (s:true, máximo 8, sin repetir) y además 10 palabras relacionadas por significado o contexto que NO estén en la frase (s:false). Pon cerca las palabras de significado parecido y lejos las distintas, usando todo el plano y con separación mínima de 15 entre palabras. g es un número de grupo temático (0-5), igual para palabras de la misma temática.',{modelTier:'quick'}).then(function(r){var P=Object.create(null),I=Object.create(null);((r&&r.words)||[]).slice(0,22).forEach(function(o){var w=clean(o&&o.w).toLowerCase().slice(0,20);if(!w||w==='__proto__')return;P[w]=[Math.min(90,Math.max(10,+o.x||50)),Math.min(88,Math.max(12,+o.y||50)),(Math.round(+o.g||0)%6)*60+10];if(o.s)I[w]=1});if(Object.keys(P).length<3)throw 0;spread(P);mcache[key]={pts:P,inS:I};if(key===mkey()){renderMap();mi.textContent='Mapa generado por Claude a partir de tu frase. Las palabras de tu frase están resaltadas. Pulsa una para ver sus vecinas.'}}).catch(function(){if(key!==mkey())return;renderMap();mi.textContent='No pude consultar a Claude: uso un mapa de ejemplo. Pulsa una palabra para ver sus vecinas.'})}
+
+function loadPreds(){var key=sent.join(' '),box=document.getElementById('bars'),st=document.getElementById('stat');
+if(pcache[key]||!AI){st.textContent=AI?'Predicciones calculadas por Claude para tu frase.':'Sin conexión con Claude: uso una tabla básica de ejemplo.';drawBars();return}
+st.textContent='Claude está calculando las probabilidades…';box.style.opacity=.35;document.getElementById('sent').textContent=key;
+AI.json('Eres el modelo de lenguaje de una demo educativa. Texto: "'+key+'". Devuelve SOLO JSON: {"next":[{"w":"palabra","p":0.4}]} con las 6 palabras (en español, una sola palabra cada una, sin signos) más probables para continuar el texto, ordenadas de mayor a menor probabilidad, con p entre 0 y 1 sumando 1.',{modelTier:'quick'}).then(function(r){if(key!==sent.join(' '))return;var a=((r&&r.next)||[]).filter(function(x){return x&&x.w}).slice(0,6).map(function(x){return[clean(x.w).slice(0,24),Math.max(+x.p||0,.005)]}).filter(function(x){return x[0]});if(a.length<2)throw 0;pcache[key]=a;st.textContent='Predicciones calculadas por Claude para tu frase.';drawBars()}).catch(function(){if(key!==sent.join(' '))return;st.textContent='No pude consultar a Claude: uso una tabla básica de ejemplo.';drawBars()})}
+
+/* 4. Predicción */
+var lex=pts,start=[],lastTxt="",barsKey="";
+var W=[.4,.25,.15,.1,.06,.04];
+var pcache={},mcache={},AI=null;
+function clean(x){return String(x==null?'':x).replace(/[<>&"'`]/g,'')}
+if(window.claude&&claude.use)claude.use('sample').then(function(s){AI=s}).catch(function(){});
+var NX={el:["gato","perro","modelo","rey","tren","pan"],la:["casa","reina","pizza","tokenización","noche","luna"],un:["gato","modelo","perro","rey","día","tren"],una:["casa","pizza","reina","frase","palabra","idea"],gato:["come","duerme","corre","salta","mira","ronronea"],perro:["come","corre","ladra","duerme","salta","mira"],león:["ruge","come","caza","duerme","corre","mira"],rey:["gobierna","habla","manda","come","duerme","ríe"],reina:["gobierna","habla","manda","come","duerme","ríe"],se:["subió","fue","durmió","comió","cayó","escondió"],subió:["al","a","por","hasta","en","sobre"],al:["techo","sofá","árbol","coche","tren","pastel"],come:["pescado","pan","queso","pizza","mucho","poco"],procesa:["el","texto","datos","palabras","frases","números"],tokenización:["procesa","divide","corta","convierte","separa","ayuda"],lenguaje:["natural","humano","claro","escrito","simple","común"],natural:["y","con","para","de","que","en"],modelo:["predice","aprende","lee","genera","responde","calcula"],en:["la","el","una","casa","un","mi"],de:["la","el","los","un","una","las"],que:["el","la","se","un","los","no"],y:["el","la","también","luego","se","un"]};
+var CAT={260:["gobierna","habla","manda","come","vive","ríe"],30:["come","duerme","corre","salta","mira","ruge"],130:["es","está","sabe","huele","se","cuesta"],200:["va","corre","llega","sale","para","viaja"]};
+var GEN=["de","y","que","en","la","el"];
+function setCands(){var ck=sent.join(' ');if(pcache[ck]){cands=pcache[ck];return}var last=(sent[sent.length-1]||"").toLowerCase().replace(/[.,;:!?¿¡]/g,"");var own=Object.prototype.hasOwnProperty;var L=own.call(NX,last)?NX[last]:null;if(!L&&own.call(lex,last))L=CAT[lex[last][2]];if(!L){var r=hue(last)%GEN.length;L=GEN.slice(r).concat(GEN.slice(0,r))}cands=L.slice(0,6).map(function(w,i){return[w,W[i]]})}
+function syncSent(){var t=document.getElementById("txt").value.trim();if(t!==lastTxt){lastTxt=t;start=t.split(/\s+/).filter(Boolean).map(clean);if(!start.length)start=["El","gato"];sent=start.slice();document.getElementById("pick").textContent="Elegir siguiente token"}}
+var cands=[];
+var sent=[];
+function probs(){var T=parseFloat(document.getElementById("temp").value);var w=cands.map(function(c){return Math.pow(c[1],1/T)});var s=w.reduce(function(a,b){return a+b},0);return w.map(function(x){return x/s})}
+function drawBars(){setCands();var p=probs(),box=document.getElementById("bars");box.style.opacity=1;
+document.getElementById("tv").textContent=parseFloat(document.getElementById("temp").value).toFixed(1);
+var s=document.getElementById("sent");s.innerHTML=sent.slice(0,start.length).join(" ")+(sent.length>start.length?" <span>"+sent.slice(start.length).join(" ")+"</span>":"");
+var key=cands.map(function(c){return c[0]}).join();if(barsKey!==key){barsKey=key;box.innerHTML="";cands.forEach(function(c){var r=document.createElement("div");r.className="bar";r.innerHTML="<span>"+c[0]+"</span><div class='t'><b></b></div><span class='pc'></span>";box.appendChild(r)});}
+[].forEach.call(box.children,function(r,i){setTimeout(function(){r.querySelector("b").style.width=(p[i]*100)+"%"},30);r.querySelector(".pc").textContent=Math.round(p[i]*100)+"%"})}
+document.getElementById("temp").oninput=function(){if(pcache[sent.join(' ')]||!AI)drawBars()};
+document.getElementById("pick").onclick=function(){if(sent.length>=start.length+4){return}var p=probs(),r=Math.random(),a=0,i=0;for(;i<p.length;i++){a+=p[i];if(r<=a)break}i=Math.min(i,p.length-1);sent.push(cands[i][0]);loadPreds();document.getElementById("pick").textContent=sent.length>=start.length+4?"Frase completa":"Elegir siguiente token"};
+document.getElementById("reset").onclick=function(){sent=start.slice();document.getElementById("pick").textContent="Elegir siguiente token";loadPreds()};
+
+};
+I.entropia=function(document){
+
+(function(){
+var fmt=function(n){return n.toLocaleString("es",{minimumFractionDigits:2,maximumFractionDigits:2})};
+var css=function(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()};
+var c=document.getElementById("cv"),x=c.getContext("2d"),pr=document.getElementById("p");
+var $=function(i){return document.getElementById(i)};
+function sur(p){return p<=0?0:Math.log2(1/p)}
+var cur="p(x)",KEYS=["H(X)","=","−","Σ","p(x)","×","log₂ p(x)"],pcs=$("pieces");
+KEYS.forEach(function(k){var b=document.createElement("button");b.textContent=k;b.onclick=function(){if(k=="=")return;cur=k;showPiece()};if(k=="=")b.style.cursor="default";pcs.appendChild(b)});
+function showPiece(){
+  var p=+pr.value/100,q=1-p,s=sur(p),h=term(p)+term(q),f=fmt;
+  var sc=p>0?f(s):"0",T={
+    "H(X)":"H(X) es el resultado: la sorpresa promedio de lanzar la moneda X, medida en bits. Con tu moneda ahora mismo: H = "+f(h)+".",
+    "−":"El signo menos solo da vuelta el número. Como p(x) siempre es menor que 1, log₂ p(x) sale negativo, y el menos lo vuelve positivo. Así la sorpresa nunca es negativa.",
+    "Σ":"Σ se lee “suma de todo”. Haces la cuenta para cada resultado x posible (cara y cruz) y sumas todo.",
+    "p(x)":"x es cada resultado posible (cara o cruz) y p(x) es su probabilidad, de 0 a 1. Para cara: p(x) = "+f(p)+", o sea unas "+Math.round(p*100)+" de cada 100 veces.",
+    "×":"Entre p(x) y log₂ p(x) hay una multiplicación escondida: así se escribe en matemáticas. Multiplicar por p(x) da peso a cada resultado. Lo que pasa seguido cuenta más en el promedio, y lo raro cuenta menos.",
+    "log₂ p(x)":"−log₂ p(x) cuenta cuántas preguntas de sí o no necesitas para dar con ese resultado. Si p = 1/2, 1 pregunta. Si p = 1/4, 2. Si p = 1/8, 3. Lo raro cuesta más preguntas, o sea sorprende más. Para tu cara: "+(p>0?sc+" preguntas.":"nunca ocurre, no cuenta.")
+  };
+  var i=0;[].forEach.call(pcs.children,function(b){b.setAttribute("aria-pressed",b.textContent==cur)});
+  $("pexp").textContent=T[cur];
+  $("subst").textContent="Con tu moneda: H = "+f(p)+" × "+(p>0?f(s):"0")+" + "+f(q)+" × "+(q>0?f(sur(q)):"0")+" = "+f(h)+" bits";
+}
+function term(p){return p<=0?0:p*sur(p)}
+function draw(){
+  var p=+pr.value/100,q=1-p,W=c.width,H=c.height,pad=30,h=term(p)+term(q);
+  $("pv").textContent=Math.round(p*100);
+  $("p1").textContent=fmt(p);$("p2").textContent=fmt(q);
+  $("s1").textContent=p>0?fmt(sur(p)):"—";$("s2").textContent=q>0?fmt(sur(q)):"—";
+  $("a1").textContent=fmt(term(p));$("a2").textContent=fmt(term(q));
+  $("H").textContent=fmt(h);showPiece();
+  $("say").textContent=h<0.05?"Casi no hay sorpresa: ya sabes lo que va a salir. Entropía cerca de 0.":
+    (h>0.97?"50/50: no puedes adivinar nada. Es el máximo, 1 bit por lanzamiento.":
+    "Un poco de sorpresa: en promedio cada lanzamiento te da "+fmt(h)+" bits.");
+  x.clearRect(0,0,W,H);
+  x.strokeStyle=css("--line");x.lineWidth=2;x.beginPath();x.moveTo(pad,H-pad);x.lineTo(W-10,H-pad);x.moveTo(pad,10);x.lineTo(pad,H-pad);x.stroke();
+  x.fillStyle=css("--mute");x.font="13px system-ui";x.fillText("0%",pad-6,H-10);x.fillText("100%",W-40,H-10);x.fillText("1 bit",2,22);x.fillText("probabilidad de cara",W/2-60,H-10);
+  var X=function(v){return pad+v*(W-pad-10)},Y=function(v){return H-pad-v*(H-pad-16)};
+  x.strokeStyle=css("--b");x.lineWidth=4;x.beginPath();
+  for(var i=0;i<=100;i++){var v=i/100,e=term(v)+term(1-v);i?x.lineTo(X(v),Y(e)):x.moveTo(X(v),Y(e))}x.stroke();
+  x.fillStyle=css("--a");x.beginPath();x.arc(X(p),Y(h),9,0,6.283);x.fill();
+}
+pr.oninput=draw;
+$("flip").onclick=function(){
+  var p=+pr.value/100,s="";for(var i=0;i<20;i++)s+=Math.random()<p?"🟠":"⚪";
+  $("seq").textContent=s+"  (🟠 cara, ⚪ cruz). "+(Math.abs(p-0.5)<0.06?"Impredecible: cada tiro es una sorpresa.":"Fíjate: casi siempre sale lo mismo, así que predecir es fácil y hay poca información.")};
+draw();
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",draw);document.documentElement.addEventListener("themechange",draw);
+})();
+
+};
+I.incertidumbre=function(document){
+
+(function(){
+var $=function(i){return document.getElementById(i)};
+var COL=['var(--a)','var(--b)','var(--c)','var(--hot)'];
+function mk(el,names){var f=[],t=[];names.forEach(function(n,i){var r=document.createElement('div');r.className='row';r.innerHTML='<span>'+n+'</span><div class="t"><div class="f" style="background:'+COL[i]+'"></div></div><b>0%</b>';el.appendChild(r);f.push(r.querySelector('.f'));t.push(r.querySelector('b'))});
+return function(p){p.forEach(function(x,i){f[i].style.width=x*100+'%';t[i].textContent=(Math.round(x*1000)/10)+'%'})}}
+function H(p){return p.reduce(function(a,x){return a+(x>0?x*Math.log2(1/x):0)},0)}
+function lvl(n){return n>=.8?'alta':n>=.4?'media':'baja'}
+function lc(n){return n>=.8?'var(--hot)':n>=.4?'var(--b)':'var(--a)'}
+
+var N3=['Azul','Gris','Rojo'],up1=mk($('b1'),N3),s1=$('s1'),s2=$('s2'),tb=$('tb');
+function dist(a){a/=100;return [a,(1-a)/2,(1-a)/2]}
+function sync(v){s1.value=v;s2.value=v;$('v1').textContent=v;$('v2').textContent=v;
+ var p=dist(+v);up1(p);
+ var t,c,a=+v;
+ if(a>=80){t='Poca incertidumbre: azul destaca claramente sobre las demás.';c='var(--a)'}
+ else if(a>=50){t='Azul lidera, pero gris y rojo todavía tienen peso. Incertidumbre media.';c='var(--b)'}
+ else{t='Probabilidades similares: ninguna opción domina. Más incertidumbre.';c='var(--hot)'}
+ $('say1').textContent=t;$('say1').style.borderLeftColor=c;
+ tb.innerHTML=p.map(function(x,i){return '<tr><td>'+N3[i]+'</td><td>'+(Math.round(x*1000)/10)+'%</td><td>'+(x*Math.log2(1/x)).toFixed(2)+'</td></tr>'}).join('');
+ var h=H(p),n=h/Math.log2(3);
+ $('ht').textContent=h.toFixed(2);$('m2v').textContent=h.toFixed(2)+' bits: '+lvl(n);$('k2').style.left=(n*100)+'%';
+}
+s1.addEventListener('input',function(){stop();sync(s1.value)});
+s2.addEventListener('input',function(){stop();sync(s2.value)});
+var raf;function stop(){cancelAnimationFrame(raf)}
+function sweep(){stop();var t0=null,D=5500;
+ function st(ts){if(t0===null)t0=ts;var k=Math.min((ts-t0)/D,1),v=k<.55?96-63*(k/.55):33+57*((k-.55)/.45);sync(Math.round(v));if(k<1)raf=requestAnimationFrame(st)}
+ raf=requestAnimationFrame(st)}
+$('play').addEventListener('click',sweep);
+sync(90);
+var went=false;document.documentElement.addEventListener('pageshow',function(){if(went)return;went=true;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(sweep,350)});
+
+var W4=['come','duerme','juega','corre'],PR=[[.5,.25,.125,.125],[.25,.25,.25,.25],[.94,.02,.02,.02]],up3=mk($('b3'),W4),P=PR[0];
+function set3(i){P=PR[i];up3(P);var h=H(P),n=h/2,top=P.indexOf(Math.max.apply(null,P));
+ $('h3').textContent=h.toFixed(2);$('h3p').textContent=Math.round(n*100)+'% del máximo';$('k3').style.left=(n*100)+'%';
+ $('say3').textContent='Incertidumbre '+lvl(n)+'. La opción que más destaca es “'+W4[top]+'” con '+(Math.round(P[top]*1000)/10)+'%.';
+ $('say3').style.borderLeftColor=lc(n)}
+document.querySelectorAll('[data-p]').forEach(function(b){b.addEventListener('click',function(){set3(+b.dataset.p)})});
+set3(0);
+
+var chips=$('chips');
+function add(w,cls){var s=document.createElement('span');s.className='chip '+cls;s.textContent=w;chips.appendChild(s);while(chips.children.length>14)chips.removeChild(chips.firstChild)}
+$('g').addEventListener('click',function(){add(W4[P.indexOf(Math.max.apply(null,P))],'g')});
+$('s').addEventListener('click',function(){var r=Math.random(),a=0,i=0;for(;i<P.length-1;i++){a+=P[i];if(r<a)break}add(W4[i],'s')});
+$('c').addEventListener('click',function(){chips.innerHTML=''});
+
+var li=document.querySelectorAll('#flow li'),tm=[];
+$('fl').addEventListener('click',function(){tm.forEach(clearTimeout);li.forEach(function(x){x.classList.remove('on')});
+ li.forEach(function(x,i){tm.push(setTimeout(function(){li.forEach(function(y){y.classList.remove('on')});x.classList.add('on')},i*1000))})});
+})();
+
+};
+
+function shim(root,host){return{getElementById:function(i){return root.getElementById(i)},querySelectorAll:function(s){return root.querySelectorAll(s)},querySelector:function(s){return root.querySelector(s)},createElement:function(t){return document.createElement(t)},createElementNS:function(n,t){return document.createElementNS(n,t)},documentElement:host}}
+K.forEach(function(k){var h=document.getElementById(k),r=h.attachShadow({mode:'open'});r.appendChild(document.getElementById('t-'+k).content.cloneNode(true));H[k]={h:h,r:r}});
+function mirror(){var t=document.documentElement.getAttribute('data-theme');K.forEach(function(k){var h=H[k].h;if(t)h.setAttribute('data-theme',t);else h.removeAttribute('data-theme');h.dispatchEvent(new Event('themechange'))})}
+mirror();new MutationObserver(mirror).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+K.forEach(function(k){try{I[k](shim(H[k].r,H[k].h))}catch(e){console.error(k,e)}});
+var cur=null;
+function route(first){var k=(location.hash||'').slice(1);if(!T[k])k=K[0];if(k===cur)return;cur=k;
+ K.forEach(function(j){H[j].h.hidden=j!==k});
+ [].forEach.call(document.querySelectorAll('.tabs a'),function(a){if(a.dataset.k===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.title=T[k]+' · IA, tokens y entropía';
+ var i=K.indexOf(k),pn=document.getElementById('pn');pn.textContent='';
+ [[i-1,'← '],[i+1,'']].forEach(function(p,n){var j=p[0],a=document.createElement(j>=0&&j<K.length?'a':'span');if(j>=0&&j<K.length){a.href='#'+K[j];a.textContent=n?T[K[j]]+' →':'← '+T[K[j]]}pn.appendChild(a)});
+ if(!first)window.scrollTo(0,0);
+ H[k].h.dispatchEvent(new Event('pageshow'))}
+addEventListener('hashchange',function(){route(false)});route(true);
+})();
+</script></body></html>
